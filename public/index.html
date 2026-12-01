@@ -614,13 +614,13 @@ function vLoans(){
   const balTable=(arr,side)=>table(['Name',side==='payable'?'Borrowed':'Lent',side==='payable'?'Repaid by us':'Repaid to us','Balance'],
     arr.sort((a,b)=>b.bal-a.bal).map(b=>`<tr><td>${esc(b.party)}</td><td class="n">${num(b.up)}</td><td class="n">${num(b.down)}</td><td class="n"><b>${money(b.bal)}</b></td></tr>`).join('')+
     `<tr class="tot"><td>Total</td><td class="n">${money(arr.reduce((s,b)=>s+b.up,0))}</td><td class="n">${money(arr.reduce((s,b)=>s+b.down,0))}</td><td class="n">${money(sum(arr))}</td></tr>`);
-  const list=S.txns.filter(t=>inR(t,r)&&kindOf(t,cm)==='loan').sort(byDate);
+  const list=S.txns.filter(t=>inR(t,r)&&kindOf(t,cm)==='loan'&&(!S.f.cat||t.cat===S.f.cat)).sort(byDate);
   const rows=list.map(t=>{const {dir}=loanOf(t,cm),v=val(t);return `<tr><td>${fmtDate(t.date)}</td><td>${esc(t.num||'')}</td><td>${esc(partyOf(t,cm))}</td><td>${kindChip(t,cm)} ${esc(catName(t,cm))}</td><td class="memo">${esc(t.note||'')}${byLine(t)}</td><td>${ACCTS[acctOf(t)]}</td><td class="n">${dir==='in'?money(v):''}</td><td class="n">${dir==='out'?money(v):''}</td><td>${edBtn(t)}</td></tr>`}).join('');
   return `<div class="toolbar"><p class="hint">Loans taken and repayments you receive are added to Cash in Hand. Loans you give and repayments you make are deducted from it. Loans never count as income or expense.</p>${S.canWrite?'<button class="btn primary" data-new="loan">+ New loan</button>':''}</div>
   <section class="kpis three">${kpi('Loans payable',money(sum(pay)),'neg','What we owe others',true)}${kpi('Loans receivable',money(sum(rec)),'loanc','What others owe us')}${kpi('Net',money(sum(rec)-sum(pay),{sign:true}),sum(rec)-sum(pay)>=0?'pos':'neg',`As of ${fmtDate(end)}`)}</section>
   <div class="two"><section class="card"><div class="card-h"><h2>Loans payable by name</h2></div>${pay.length?balTable(pay,'payable'):emptyMsg('No loans taken.')}</section>
   <section class="card"><div class="card-h"><h2>Loans receivable by name</h2></div>${rec.length?balTable(rec,'receivable'):emptyMsg('No loans given.')}</section></div>
-  <section class="card"><div class="card-h"><h2>Loan transactions</h2><span class="muted small">${esc(r.label)}</span></div>
+  <section class="card"><div class="card-h"><h2>Loan transactions${S.f.cat?` · ${esc(cm[S.f.cat]?.name||'')}`:''}</h2><span class="muted small">${esc(r.label)}${S.f.cat?' · <button class="linkish" data-fcat="">Show all types</button>':''}</span></div>
   ${list.length?table(['Date','No.','Name','Type of loan','Memo','Account','Money in','Money out',''],rows):emptyMsg(`No loan entries for ${esc(r.label)}.`,true,'loan')}</section>`;
 }
 
@@ -709,7 +709,7 @@ function vLists(){
       <input id="cn-${esc(c.id)}" data-cname="${esc(c.id)}" value="${esc(c.name)}" aria-label="Name"${dis}>
       ${type==='loan'?`<select id="cd-${esc(c.id)}" data-cdir="${esc(c.id)}" aria-label="Effect of ${esc(c.name)}"${dis}>${LOAN_EFFECTS.map(o=>`<option value="${o.v}"${o.v===`${c.dir}:${c.side}`?' selected':''}>${o.label}</option>`).join('')}</select>`
        :`<input id="cb-${esc(c.id)}" data-cbudget="${esc(c.id)}" inputmode="decimal" value="${c.budget?+conv(c.budget,c.cur).toFixed(2):''}" placeholder="0" aria-label="Monthly amount for ${esc(c.name)}"${dis}>`}
-      <span class="uses">${cnt[c.id]?`${cnt[c.id]} ${cnt[c.id]===1?'entry':'entries'}`:`<button class="btn ghost small" data-cdel="${esc(c.id)}" aria-label="Remove ${esc(c.name)}"${dis}>Remove</button>`}</span>
+      <span class="uses">${cnt[c.id]?`<button class="linkish" data-catentries="${esc(c.id)}" title="Show the entries for ${esc(c.name)}">${cnt[c.id]} ${cnt[c.id]===1?'entry':'entries'}</button>`:`<button class="btn ghost small" data-cdel="${esc(c.id)}" aria-label="Remove ${esc(c.name)}"${dis}>Remove</button>`}</span>
     </div>`).join('')}
     ${S.canWrite&&isAdmin()?`<form class="addrow" data-cadd="${type}"><input id="ca-${type}" placeholder="New ${title.toLowerCase().replace(/^types/,'type')}" aria-label="New ${type} type"><button class="btn">Add</button></form>`:''}</div></section>`;
   };
@@ -945,6 +945,7 @@ document.addEventListener('click',async e=>{
   if(el.dataset.goto){setView(el.dataset.goto);return}
   if(el.dataset.edit){openSheet(S.txns.find(t=>t.id===el.dataset.edit));return}
   if(el.dataset.new!==undefined){openSheet(null,el.dataset.new||undefined,el.dataset.kind);return}
+  if(el.dataset.catentries){const c=S.cats.find(x=>x.id===el.dataset.catentries);if(!c)return;S.period.mode='all';setView(c.type==='loan'?'loans':c.type);S.f.cat=c.id;render();return}
   if(el.dataset.fcat!==undefined){S.f.cat=S.f.cat===el.dataset.fcat?'':el.dataset.fcat;render();return}
   if(el.dataset.acct){S.acct=el.dataset.acct;render();return}
   if(el.dataset.rep){const [k,v]=el.dataset.rep.split('-');S.rep[k]=v==='1';render();return}
