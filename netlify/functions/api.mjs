@@ -27,8 +27,8 @@ const validUsername = (s) => /^[a-z0-9._-]{2,30}$/.test(s);
 const validPassword = (s) => typeof s === "string" && s.length >= 6 && s.length <= 200;
 const publicUser = (u) => ({ id: u.id, name: u.name, username: u.username, role: u.role, active: u.active !== false, resetRequested: u.resetRequested || null });
 
-// Entries are income, expense or loan lines (cat = the type's id), or bank entries:
-// type "opening" (opening balance of acct) and type "transfer" (from one account to the other).
+// Entries are income, expense or loan lines (cat = the type's id), or type "opening" (opening balance).
+// The app now keeps everything as Cash in Hand; "bank" and "transfer" stay valid so older entries still save.
 const ACCOUNTS = ["bank", "cash"];
 const isTxn = (b) =>
   b && typeof b === "object" && /^\d{4}-\d{2}-\d{2}$/.test(b.date) && typeof b.cat === "string" && b.cat.length <= 80 &&
