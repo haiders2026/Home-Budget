@@ -81,7 +81,9 @@ async function readToken(store, token, users) {
 export default async (req) => {
   if (req.method !== "POST") return fail("Method not allowed", 405);
   let body; try { body = await req.json(); } catch { return fail("Invalid JSON"); }
-  const store = getStore("home-budget");
+  // Strong consistency: by default Netlify Blobs can return data up to a minute old after a write,
+  // which made fresh changes appear to revert and let a later save overwrite them with the stale copy.
+  const store = getStore({ name: "home-budget", consistency: "strong" });
   const users = ((await store.get("users", { type: "json" })) || { users: [] }).users;
   const saveUsers = () => store.setJSON("users", { users });
   const loadData = async () => {
