@@ -82,6 +82,9 @@ input,select{background:var(--surface);border:1px solid var(--line2);border-radi
 .kpis.five{grid-template-columns:repeat(5,minmax(0,1fr))}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .kpi.hero{border-top:4px solid var(--brand)}
+button.kpi{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
+button.kpi:hover{border-color:var(--brand)}
+button.kpi:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .kpi .v{font-size:1.45rem;font-weight:700;overflow-wrap:anywhere}
 .kpi .sub{font-size:.8rem;color:var(--muted)}
 .pos{color:var(--inc)} .neg{color:var(--exp)} .loanc{color:var(--loan)}
@@ -527,7 +530,7 @@ function renderPeriod(){
     ${p.mode==='range'?`<input type="date" id="p-from" value="${r.from}" aria-label="From date"><span class="muted">to</span><input type="date" id="p-to" value="${r.to}" aria-label="To date">`:''}`;
 }
 
-function kpi(label,v,cls,sub,hero){return `<div class="kpi${hero?' hero':''}"><span class="label">${label}</span><span class="v ${cls||''}">${v}</span>${sub?`<span class="sub">${sub}</span>`:''}</div>`}
+function kpi(label,v,cls,sub,hero,goto){const tag=goto?'button':'div';return `<${tag} class="kpi${hero?' hero':''}"${goto?` type="button" data-goto="${goto}" title="Open ${VIEWS[goto]||goto}"`:''}><span class="label">${label}</span><span class="v ${cls||''}">${v}</span>${sub?`<span class="sub">${sub}</span>`:''}</${tag}>`}
 function emptyMsg(msg,withAdd,type){return `<div class="empty"><span>${msg}</span>${withAdd&&S.canWrite?`<button class="btn" data-new="${type||''}">+ New ${type==='income'?'income':type||'transaction'}</button>`:''}</div>`}
 const edBtn=t=>S.canWrite&&mayEdit(t)?`<button class="ed" data-edit="${esc(t.id)}">Edit</button>`:'';
 function byLine(t){const w=whoName(t);return w?`<div class="by">by ${esc(w)}${t.editedBy&&t.editedBy!==w?` · edited by ${esc(t.editedBy)}`:''}</div>`:''}
@@ -542,11 +545,11 @@ function vDashboard(){
   const net=t.inc-t.exp;
   const own=cash-pay+rec; // Cash in Hand less what we owe, plus what others owe us
   const kp=`<section class="kpis five" aria-label="Summary for ${esc(r.label)}">
-    ${kpi('Cash in Hand',money(cash),cash<0?'neg':'',`Balance on ${fmtDate(end)}`,true)}
-    ${kpi('Income',money(t.inc),'pos',esc(r.label))}
-    ${kpi('Expenses',money(t.exp),'neg',`Net income ${money(net,{sign:true})}`)}
-    ${kpi('Loans',`${money(pay)}`,'loanc',`Payable (we owe) · Receivable ${money(rec)}`)}
-    ${kpi('Net Cash in Hand',money(own),own<0?'neg':'pos',`Cash in Hand − loans payable + receivable`)}
+    ${kpi('Cash in Hand',money(cash),cash<0?'neg':'',`Balance on ${fmtDate(end)}`,true,'income')}
+    ${kpi('Income',money(t.inc),'pos',esc(r.label),false,'income')}
+    ${kpi('Expenses',money(t.exp),'neg',`Net income ${money(net,{sign:true})}`,false,'expense')}
+    ${kpi('Loans',`${money(pay)}`,'loanc',`Payable (we owe) · Receivable ${money(rec)}`,false,'loans')}
+    ${kpi('Net Cash in Hand',money(own),own<0?'neg':'pos',`Cash in Hand − loans payable + receivable`,false,'loans')}
   </section>`;
   const exCats=S.cats.filter(c=>c.type==='expense'), budgetOf=c=>conv(c.budget,c.cur)*r.months;
   const rows=exCats.map(c=>({c,a:t.by[c.id]||0,n:t.cnt[c.id]||0,b:budgetOf(c)})).filter(x=>x.a).sort((x,y)=>y.a-x.a);
