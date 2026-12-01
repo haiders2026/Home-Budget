@@ -79,6 +79,7 @@ input,select{background:var(--surface);border:1px solid var(--line2);border-radi
 .grid{display:grid;gap:14px}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .kpis.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpis.five{grid-template-columns:repeat(5,minmax(0,1fr))}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .kpi.hero{border-top:4px solid var(--brand)}
 .kpi .v{font-size:1.45rem;font-weight:700;overflow-wrap:anywhere}
@@ -179,7 +180,7 @@ svg.chart text{fill:var(--muted);font-size:11.5px;font-family:var(--f)}
 .err{color:var(--exp);font-size:.85rem;min-height:1em;margin:0}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom,0px));background:#393A3D;color:#fff;padding:10px 16px;border-radius:var(--r);font-weight:600;z-index:60;max-width:calc(100% - 32px)}
 
-@media (max-width:900px){.two{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.two{grid-template-columns:minmax(0,1fr)}.kpis,.kpis.five{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){
   .kpi .v{font-size:1.2rem}.kpis.three{grid-template-columns:minmax(0,1fr)}
   .row3,.row2.stackable{grid-template-columns:minmax(0,1fr)}
@@ -539,11 +540,13 @@ function vDashboard(){
   const cash=balance('cash',end,cm), loans=loanBalances(end,cm);
   const pay=loans.filter(l=>l.side==='payable').reduce((s,l)=>s+l.bal,0), rec=loans.filter(l=>l.side==='receivable').reduce((s,l)=>s+l.bal,0);
   const net=t.inc-t.exp;
-  const kp=`<section class="kpis" aria-label="Summary for ${esc(r.label)}">
+  const own=cash-pay+rec; // Cash in Hand less what we owe, plus what others owe us
+  const kp=`<section class="kpis five" aria-label="Summary for ${esc(r.label)}">
     ${kpi('Cash in Hand',money(cash),cash<0?'neg':'',`Balance on ${fmtDate(end)}`,true)}
     ${kpi('Income',money(t.inc),'pos',esc(r.label))}
     ${kpi('Expenses',money(t.exp),'neg',`Net income ${money(net,{sign:true})}`)}
     ${kpi('Loans',`${money(pay)}`,'loanc',`Payable (we owe) · Receivable ${money(rec)}`)}
+    ${kpi('Net Cash in Hand',money(own),own<0?'neg':'pos',`Cash in Hand − loans payable + receivable`)}
   </section>`;
   const exCats=S.cats.filter(c=>c.type==='expense'), budgetOf=c=>conv(c.budget,c.cur)*r.months;
   const rows=exCats.map(c=>({c,a:t.by[c.id]||0,n:t.cnt[c.id]||0,b:budgetOf(c)})).filter(x=>x.a).sort((x,y)=>y.a-x.a);
