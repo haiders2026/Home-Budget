@@ -12,13 +12,13 @@ The first time the app opens, it adds your two entries from the spreadsheet auto
 
 The app keeps the household's books like an accounting register.
 
-- **Cash at Bank** is the main account. Every amount coming in (income, loans taken, loan repayments received) is deposited to it. Expenses, loans given and loan repayments are deducted from it when you pick **Cash at Bank** as the account on the entry. Pick **Cash in Hand** instead for money that didn't go through the bank. Use **Opening balance** to set the starting amount and **Transfer** to move money between the two accounts.
-- The three categories are **Income**, **Expense** and **Loans**, each with its own tab and its own list of types (**Lists** tab): Types of Income, Types of Expense (with an optional monthly budget) and Types of Loan.
+- All money is kept as **Cash in Hand**, the only account. Income, loans taken and repayments received are added to it. Expenses, loans given and repayments made are deducted from it. Use **Opening balance** on the **Income (Cash in Hand)** tab to set the starting amount. The Dashboard shows the Cash in Hand balance.
+- The three main categories are **Income (Cash in Hand)**, **Expense** and **Loans**, each with its own tab and its own list of types (**Lists** tab): Types of Income, Types of Expense (with an optional monthly budget) and Types of Loan.
 - A type can be used as many times as needed. One expense entry can have several lines (for example Grocery and Milk on the same bill); each line is saved as its own entry.
 - Every entry has an **Edit** button wherever it appears (register, Income, Expense, Loans, Journal, Reports, Dashboard).
 - **Journal** shows every transaction as debit and credit lines.
 - **Reports** has Expenses by Type of Expense, Income by Type of Income, Loans by Type of Loan and Profit and Loss, for any date range, in Summary or Detail. Detail lists every time a type was used, with a total for each type. Reports can be printed or saved as PDF, and exported to CSV.
-- Entries made before the ledger existed are treated as going through Cash at Bank. Edit any of them to change the account.
+- Entries saved when the app also had a Cash at Bank account now count as Cash in Hand. Old transfers between the two accounts stay in the Journal but no longer change any balance, and can be deleted.
 
 ## Option A: Deploy from GitHub (recommended)
 

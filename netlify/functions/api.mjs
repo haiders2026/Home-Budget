@@ -27,14 +27,34 @@ const validUsername = (s) => /^[a-z0-9._-]{2,30}$/.test(s);
 const validPassword = (s) => typeof s === "string" && s.length >= 6 && s.length <= 200;
 const publicUser = (u) => ({ id: u.id, name: u.name, username: u.username, role: u.role, active: u.active !== false, resetRequested: u.resetRequested || null });
 
-// Entries are income, expense or loan lines (cat = the type's id), or bank entries:
-// type "opening" (opening balance of acct) and type "transfer" (from one account to the other).
+// Entries are income, expense or loan lines (cat = the type's id), or type "opening" (opening balance).
+// The app now keeps everything as Cash in Hand; "bank" and "transfer" stay valid so older entries still save.
 const ACCOUNTS = ["bank", "cash"];
 const isTxn = (b) =>
   b && typeof b === "object" && /^\d{4}-\d{2}-\d{2}$/.test(b.date) && typeof b.cat === "string" && b.cat.length <= 80 &&
   Number.isFinite(b.amount) && b.amount > 0 && (b.cur === "INR" || b.cur === "USD") &&
   (b.acct === undefined || ACCOUNTS.includes(b.acct)) &&
   (b.type !== "transfer" || (ACCOUNTS.includes(b.from) && ACCOUNTS.includes(b.to) && b.from !== b.to));
+
+// One-time changes to a site's saved lists of types (2026-12-01): the income type "Home Expense" is
+// called "Home Expense Fund", and there is a "Suspense" income type. Each runs once per site, so a
+// head of household can still rename or delete these afterwards. Returns true when something changed.
+function fixCats(d) {
+  if (!Array.isArray(d.cats)) return false; // no saved lists yet: the app's built-in defaults already have both
+  const done = (d.fixes ||= []), before = done.length;
+  if (!done.includes("home-expense-fund")) {
+    for (const c of d.cats) if (c.type === "income" && /^home expense$/i.test(String(c.name).trim())) c.name = "Home Expense Fund";
+    done.push("home-expense-fund");
+  }
+  if (!done.includes("suspense")) {
+    if (!d.cats.some((c) => c.type === "income" && /^suspense$/i.test(String(c.name).trim()))) {
+      let id = "suspense"; while (d.cats.some((c) => c.id === id)) id += "-income";
+      d.cats.push({ id, type: "income", name: "Suspense", budget: 0, cur: "INR" });
+    }
+    done.push("suspense");
+  }
+  return done.length !== before;
+}
 
 async function secret(store) {
   let s = await store.get("secret");
@@ -61,10 +81,16 @@ async function readToken(store, token, users) {
 export default async (req) => {
   if (req.method !== "POST") return fail("Method not allowed", 405);
   let body; try { body = await req.json(); } catch { return fail("Invalid JSON"); }
-  const store = getStore("home-budget");
+  // Strong consistency: by default Netlify Blobs can return data up to a minute old after a write,
+  // which made fresh changes appear to revert and let a later save overwrite them with the stale copy.
+  const store = getStore({ name: "home-budget", consistency: "strong" });
   const users = ((await store.get("users", { type: "json" })) || { users: [] }).users;
   const saveUsers = () => store.setJSON("users", { users });
-  const loadData = async () => (await store.get("data", { type: "json" })) || structuredClone(SEED);
+  const loadData = async () => {
+    const d = (await store.get("data", { type: "json" })) || structuredClone(SEED);
+    if (fixCats(d)) await store.setJSON("data", d);
+    return d;
+  };
   const a = body.action;
 
   // --- no sign-in needed ---
