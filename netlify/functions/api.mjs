@@ -36,6 +36,26 @@ const isTxn = (b) =>
   (b.acct === undefined || ACCOUNTS.includes(b.acct)) &&
   (b.type !== "transfer" || (ACCOUNTS.includes(b.from) && ACCOUNTS.includes(b.to) && b.from !== b.to));
 
+// One-time changes to a site's saved lists of types (2026-12-01): the income type "Home Expense" is
+// called "Home Expense Fund", and there is a "Suspense" income type. Each runs once per site, so a
+// head of household can still rename or delete these afterwards. Returns true when something changed.
+function fixCats(d) {
+  if (!Array.isArray(d.cats)) return false; // no saved lists yet: the app's built-in defaults already have both
+  const done = (d.fixes ||= []), before = done.length;
+  if (!done.includes("home-expense-fund")) {
+    for (const c of d.cats) if (c.type === "income" && /^home expense$/i.test(String(c.name).trim())) c.name = "Home Expense Fund";
+    done.push("home-expense-fund");
+  }
+  if (!done.includes("suspense")) {
+    if (!d.cats.some((c) => c.type === "income" && /^suspense$/i.test(String(c.name).trim()))) {
+      let id = "suspense"; while (d.cats.some((c) => c.id === id)) id += "-income";
+      d.cats.push({ id, type: "income", name: "Suspense", budget: 0, cur: "INR" });
+    }
+    done.push("suspense");
+  }
+  return done.length !== before;
+}
+
 async function secret(store) {
   let s = await store.get("secret");
   if (!s) { s = randomBytes(32).toString("hex"); await store.set("secret", s); }
@@ -64,7 +84,11 @@ export default async (req) => {
   const store = getStore("home-budget");
   const users = ((await store.get("users", { type: "json" })) || { users: [] }).users;
   const saveUsers = () => store.setJSON("users", { users });
-  const loadData = async () => (await store.get("data", { type: "json" })) || structuredClone(SEED);
+  const loadData = async () => {
+    const d = (await store.get("data", { type: "json" })) || structuredClone(SEED);
+    if (fixCats(d)) await store.setJSON("data", d);
+    return d;
+  };
   const a = body.action;
 
   // --- no sign-in needed ---

@@ -262,7 +262,7 @@ const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||(
 const C=(type,name,budget,dir,side)=>({id:slug(name),type,name,budget:budget||0,cur:'INR',...(dir?{dir}:{}),...(side?{side}:{})});
 // Starting lists. Ids match the earlier version so old entries keep their type.
 const DEFAULT_CATS=[
-  C('income','Home Expense Fund',6000),C('income','Side Income',2000),C('income','Interest',500),C('income','Gifts',100),
+  C('income','Home Expense Fund',6000),C('income','Side Income',2000),C('income','Interest',500),C('income','Gifts',100),C('income','Suspense',0),
   C('expense','Society Maintenance',1800),C('expense','Electricity',350),C('expense','Phone',180),C('expense','Internet',750),
   C('expense','Grocery',250),C('expense','Milk',0),C('expense','Subzi',0),C('expense','Auto Rickshaw',450),C('expense','Uber / Ola / Lyft',300),
   C('expense','Train',200),C('expense','Taxi',400),C('expense','Doctor',250),C('expense','Maid',200),C('expense','Ironing Man',50),
