@@ -543,9 +543,11 @@ function vDashboard(){
   const cash=balance('cash',end,cm), loans=loanBalances(end,cm);
   const pay=loans.filter(l=>l.side==='payable').reduce((s,l)=>s+l.bal,0), rec=loans.filter(l=>l.side==='receivable').reduce((s,l)=>s+l.bal,0);
   const net=t.inc-t.exp;
+  // Cash in Hand is a running balance since the first entry; bf is what it was before this period began.
+  const bf=r.from==='0000-01-01'?0:balance('cash',r.from,cm,true);
   const own=cash-pay+rec; // Cash in Hand less what we owe, plus what others owe us
   const kp=`<section class="kpis five" aria-label="Summary for ${esc(r.label)}">
-    ${kpi('Cash in Hand',money(cash),cash<0?'neg':'',`Balance on ${fmtDate(end)}`,true,'income')}
+    ${kpi('Cash in Hand',money(cash),cash<0?'neg':'',r.from==='0000-01-01'?`Balance on ${fmtDate(end)}`:`Balance on ${fmtDate(end)} · brought forward ${money(bf)} from before ${fmtDate(r.from)}`,true,'income')}
     ${kpi('Income',money(t.inc),'pos',esc(r.label),false,'income')}
     ${kpi('Expenses',money(t.exp),'neg',`Net income ${money(net,{sign:true})}`,false,'expense')}
     ${kpi('Loans',`${money(pay)}`,'loanc',`Payable (we owe) · Receivable ${money(rec)}`,false,'loans')}
