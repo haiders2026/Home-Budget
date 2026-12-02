@@ -566,7 +566,7 @@ function vDashboard(){
   const own=cash-pay+rec; // Cash in Hand less what we owe, plus what others owe us
   // Three tiles, as the client asked: Net Cash in Hand (with Cash in Hand, i.e. net + loans, underneath), Expenses, Loans.
   const kp=`<section class="kpis three" aria-label="Summary for ${esc(r.label)}">
-    ${kpi('Net Cash in Hand',money(own),own<0?'neg':'pos',`Net cash in hand + loans: <b>${money(cash)}</b> on ${fmtDate(end)}${r.from==='0000-01-01'?'':` · brought forward ${money(bf)} from before ${fmtDate(r.from)}`}`,true,'income')}
+    ${kpi('Net Cash in Hand',money(own),own<0?'neg':'pos',`Net Cash in Hand + Loans + Expense: <b>${money(cash+t.exp)}</b> on ${fmtDate(end)}${r.from==='0000-01-01'?'':` · brought forward ${money(bf)} from before ${fmtDate(r.from)}`}`,true,'income')}
     ${kpi('Expenses',money(t.exp),'neg',`Income ${money(t.inc)} · Net income ${money(net,{sign:true})}`,false,'expense')}
     ${kpi('Loans',`${money(pay)}`,'loanc',`Payable (we owe) · Receivable ${money(rec)}`,false,'loans')}
   </section>`;

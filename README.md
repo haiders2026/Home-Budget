@@ -17,7 +17,7 @@ The app keeps the household's books like an accounting register.
 - A type can be used as many times as needed. One expense entry can have several lines (for example Grocery and Milk on the same bill); each line is saved as its own entry.
 - Every entry has an **Edit** button wherever it appears (register, Income, Expense, Loans, Journal, Reports, Dashboard).
 - **Journal** shows every transaction as debit and credit lines.
-- The **Dashboard** opens on All dates and has three tiles: **Net Cash in Hand** (with Cash in Hand, i.e. net cash plus loans, underneath), **Expenses** and **Loans**. Each tile opens its section.
+- The **Dashboard** opens on All dates and has three tiles: **Net Cash in Hand** (with Net Cash in Hand + Loans + Expense underneath), **Expenses** and **Loans**. Each tile opens its section.
 - Every table on the Income, Expense, Loans, Journal and Reports tabs can be sorted by clicking a column heading, searched, printed, saved as PDF (through the print window) and downloaded as an Excel file. Use **Report period → Date range** to pick dates.
 - **Reports** has Expenses by Type of Expense, Income by Type of Income, Loans by Type of Loan and Profit and Loss, for any date range, in Summary or Detail. Detail lists every time a type was used, with a total for each type. Reports can be printed or saved as PDF, and exported to CSV.
 - Entries saved when the app also had a Cash at Bank account now count as Cash in Hand. Old transfers between the two accounts stay in the Journal but no longer change any balance, and can be deleted.
