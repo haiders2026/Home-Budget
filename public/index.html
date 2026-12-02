@@ -79,7 +79,6 @@ input,select{background:var(--surface);border:1px solid var(--line2);border-radi
 .grid{display:grid;gap:14px}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .kpis.three{grid-template-columns:repeat(3,minmax(0,1fr))}
-.kpis.five{grid-template-columns:repeat(5,minmax(0,1fr))}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .kpi.hero{border-top:4px solid var(--brand)}
 button.kpi{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
@@ -183,7 +182,7 @@ svg.chart text{fill:var(--muted);font-size:11.5px;font-family:var(--f)}
 .err{color:var(--exp);font-size:.85rem;min-height:1em;margin:0}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom,0px));background:#393A3D;color:#fff;padding:10px 16px;border-radius:var(--r);font-weight:600;z-index:60;max-width:calc(100% - 32px)}
 
-@media (max-width:900px){.two{grid-template-columns:minmax(0,1fr)}.kpis,.kpis.five{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.two{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){
   .kpi .v{font-size:1.2rem}.kpis.three{grid-template-columns:minmax(0,1fr)}
   .row3,.row2.stackable{grid-template-columns:minmax(0,1fr)}
@@ -193,7 +192,25 @@ svg.chart text{fill:var(--muted);font-size:11.5px;font-family:var(--f)}
   .line .no{display:none} .line .memo{grid-column:1/-1;order:5}
   .lines-h{display:none}
 }
+/* table tools: search, sort, print, PDF, Excel */
+.ttools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
+.ttools .tq{flex:1 1 200px;min-width:0;max-width:340px}
+.ttools .sp{flex:1}
+.ttools .cnt{font-size:.8rem;color:var(--muted)}
+.lg th.sortable{cursor:pointer;user-select:none}
+.lg th.sortable:hover{color:var(--brand)}
+.lg th.sortable::after{content:' ↕';opacity:.35;font-size:.9em}
+.lg th[aria-sort=ascending]::after{content:' ▲';opacity:1}
+.lg th[aria-sort=descending]::after{content:' ▼';opacity:1}
+.print-head{display:none}
 @media print{
+  .lg th.sortable::after{content:''}
+  .scroll{overflow:visible;border:0}
+  .card-h button{display:none!important}
+  body.print-one *{visibility:hidden}
+  body.print-one .print-only,body.print-one .print-only *{visibility:visible}
+  body.print-one .print-only{position:absolute;left:0;top:0;width:100%;border:0;box-shadow:none}
+  body.print-one .print-only .print-head{display:block;margin:0 0 6px;font-size:.85rem}
   .bar .actions,.nav,.period,.toolbar .btn,.notice,.lg .ed,#rate-line,.noprint{display:none!important}
   body,.report{background:#fff;color:#000;border:0}
   .app{padding:0}
@@ -304,7 +321,7 @@ const now=new Date();
 const S={
   cats:sortCats(DEFAULT_CATS.map(c=>({...c}))), rate:88, txns:[],
   cur:ls.get('hbp.cur')==='USD'?'USD':'INR',
-  view:'dashboard', period:{mode:'month',y:now.getFullYear(),m:now.getMonth(),from:'',to:''},
+  view:'dashboard', period:{mode:'all',y:now.getFullYear(),m:now.getMonth(),from:'',to:''},
   f:{q:'',cat:'',by:'',acct:'',kind:''}, acct:'bank', rep:{kind:'expense',detail:true,months:false},
   mode:'loading', canWrite:true, me:null, users:[], resetFor:null, authMsg:'', authView:'signin', authUser:'', snapped:false,
   editing:null, form:null, delArm:false
@@ -516,6 +533,7 @@ function render(){
   $('view-title').textContent=VIEWS[S.view]||'';
   renderPeriod();
   main.innerHTML=({dashboard:vDashboard,income:()=>vKind('income'),expense:()=>vKind('expense'),loans:vLoans,journal:vJournal,reports:vReports,lists:vLists,family:vFamily}[S.view]||vDashboard)();
+  enhanceTables();
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pending)render()},0));
 
@@ -546,12 +564,11 @@ function vDashboard(){
   // Cash in Hand is a running balance since the first entry; bf is what it was before this period began.
   const bf=r.from==='0000-01-01'?0:balance('cash',r.from,cm,true);
   const own=cash-pay+rec; // Cash in Hand less what we owe, plus what others owe us
-  const kp=`<section class="kpis five" aria-label="Summary for ${esc(r.label)}">
-    ${kpi('Cash in Hand',money(cash),cash<0?'neg':'',r.from==='0000-01-01'?`Balance on ${fmtDate(end)}`:`Balance on ${fmtDate(end)} · brought forward ${money(bf)} from before ${fmtDate(r.from)}`,true,'income')}
-    ${kpi('Income',money(t.inc),'pos',esc(r.label),false,'income')}
-    ${kpi('Expenses',money(t.exp),'neg',`Net income ${money(net,{sign:true})}`,false,'expense')}
+  // Three tiles, as the client asked: Net Cash in Hand (with Cash in Hand, i.e. net + loans, underneath), Expenses, Loans.
+  const kp=`<section class="kpis three" aria-label="Summary for ${esc(r.label)}">
+    ${kpi('Net Cash in Hand',money(own),own<0?'neg':'pos',`Net cash in hand + loans: <b>${money(cash)}</b> on ${fmtDate(end)}${r.from==='0000-01-01'?'':` · brought forward ${money(bf)} from before ${fmtDate(r.from)}`}`,true,'income')}
+    ${kpi('Expenses',money(t.exp),'neg',`Income ${money(t.inc)} · Net income ${money(net,{sign:true})}`,false,'expense')}
     ${kpi('Loans',`${money(pay)}`,'loanc',`Payable (we owe) · Receivable ${money(rec)}`,false,'loans')}
-    ${kpi('Net Cash in Hand',money(own),own<0?'neg':'pos',`Cash in Hand − loans payable + receivable`,false,'loans')}
   </section>`;
   const exCats=S.cats.filter(c=>c.type==='expense'), budgetOf=c=>conv(c.budget,c.cur)*r.months;
   const rows=exCats.map(c=>({c,a:t.by[c.id]||0,n:t.cnt[c.id]||0,b:budgetOf(c)})).filter(x=>x.a).sort((x,y)=>y.a-x.a);
@@ -653,6 +670,119 @@ function vJournal(){
   </section>`;
 }
 
+/* ---------- Table tools: sort by any column, search, print, PDF and Excel ---------- */
+// Applied to every table on the Income, Expense, Loans, Journal and Reports tabs after each render.
+// Search text and sort order are kept per table, so they survive the automatic refresh.
+const TOOL_VIEWS=['income','expense','loans','journal','reports'], TT={q:{},sort:{}};
+const isFixedRow=r=>r.classList.contains('grp')||r.classList.contains('sub')||r.classList.contains('tot');
+// Rows between group headings/subtotals form sections; a journal entry's lines (class "split") stay together as one block.
+function tableSections(tbl){
+  const secs=[];let cur=null,blk=null,label='';
+  for(const r of tbl.tBodies[0].rows){
+    if(isFixedRow(r)){cur=null;blk=null;if(r.classList.contains('grp'))label=r.textContent;continue}
+    if(!cur){cur={blocks:[],label};secs.push(cur)}
+    if(!blk){blk=[];cur.blocks.push(blk)}
+    blk.push(r);if(!r.classList.contains('split'))blk=null;
+  }
+  return secs;
+}
+function cellKey(td,numeric){
+  if(!td)return null;
+  const c=td.cloneNode(true);c.querySelectorAll('.by,button').forEach(x=>x.remove());
+  const t=c.textContent.replace(/\s+/g,' ').trim();
+  const d=t.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(d)return d[3]+d[2]+d[1];
+  if(numeric){if(!/\d/.test(t))return null;const n=parseFloat(t.replace(/[−–]/g,'-').replace(/[^\d.\-]/g,''));return isNaN(n)?null:n}
+  return t.toLowerCase();
+}
+function applySort(tbl){
+  const s=TT.sort[tbl.dataset.tkey];if(!s)return;
+  const th=tbl.tHead.rows[0].cells[s.col], numeric=th?.classList.contains('n');
+  for(const sec of tableSections(tbl)){
+    const last=sec.blocks[sec.blocks.length-1], next=last[last.length-1].nextElementSibling, body=tbl.tBodies[0];
+    const keyed=sec.blocks.map(b=>({b,k:cellKey(b[0].cells[s.col],numeric)}));
+    keyed.sort((x,y)=>x.k===y.k?0:x.k===null?1:y.k===null?-1:(x.k<y.k?-1:1)*s.dir);
+    for(const {b} of keyed)for(const r of b)body.insertBefore(r,next);
+  }
+}
+function applySearch(tbl){
+  const q=(TT.q[tbl.dataset.tkey]||'').trim().toLowerCase();let shown=0,all=0;
+  for(const r of tbl.tBodies[0].rows)r.hidden=false;
+  for(const sec of tableSections(tbl))for(const b of sec.blocks){all++;const hit=!q||(sec.label+' '+b.map(r=>r.textContent).join(' ')).toLowerCase().includes(q);if(hit)shown++;for(const r of b)r.hidden=!hit}
+  if(q){ // hide a type's heading and subtotal when none of its rows match
+    const rows=[...tbl.tBodies[0].rows];
+    rows.forEach((r,i)=>{if(!r.classList.contains('grp'))return;let j=i+1,any=false;for(;j<rows.length&&!rows[j].classList.contains('sub')&&!rows[j].classList.contains('grp')&&!rows[j].classList.contains('tot');j++)if(!rows[j].hidden)any=true;
+      if(!any){r.hidden=true;if(rows[j]?.classList.contains('sub'))rows[j].hidden=true}});
+  }
+  const cnt=tbl.closest('.scroll')?.previousElementSibling?.querySelector('.cnt');
+  if(cnt)cnt.textContent=q?`${shown} of ${all} shown · totals are for all rows`:'';
+}
+function enhanceTables(){
+  if(!TOOL_VIEWS.includes(S.view))return;
+  const pre=S.view==='reports'?`reports:${S.rep.kind}:${S.rep.detail?1:0}${S.rep.months?1:0}`:S.view;
+  $('main').querySelectorAll('table.lg').forEach((tbl,i)=>{
+    const key=`${pre}:${i}`, wrap=tbl.closest('.scroll'), sec=tbl.closest('section');if(!wrap||!tbl.tBodies[0])return;
+    tbl.dataset.tkey=key;
+    const own=sec&&sec.querySelector('#flt-q'); // Income, Expense and Journal already have a search box for their list
+    const bar=document.createElement('div');bar.className='ttools noprint';
+    bar.innerHTML=`${own?'':`<input type="search" class="tq" data-tq="${esc(key)}" placeholder="Search this table" aria-label="Search this table" value="${esc(TT.q[key]||'')}">`}<span class="cnt"></span><span class="sp"></span>
+      <button class="btn small" data-tt="print" data-tk="${esc(key)}">Print</button><button class="btn small" data-tt="pdf" data-tk="${esc(key)}">PDF</button><button class="btn small" data-tt="xlsx" data-tk="${esc(key)}">Excel</button>`;
+    wrap.before(bar);
+    const s=TT.sort[key];
+    [...tbl.tHead.rows[0].cells].forEach((th,c)=>{if(!th.textContent.trim())return;th.classList.add('sortable');th.tabIndex=0;th.dataset.sortcol=c;th.dataset.tk=key;th.title='Sort by '+th.textContent.trim();
+      if(s&&s.col===c)th.setAttribute('aria-sort',s.dir>0?'ascending':'descending')});
+    applySort(tbl);applySearch(tbl);
+  });
+}
+const tblBy=k=>[...document.querySelectorAll('table.lg')].find(t=>t.dataset.tkey===k);
+function tableTitle(tbl){const sec=tbl.closest('section');return (sec?.querySelector('h2')?.textContent||VIEWS[S.view]||'Report').replace(/\s+/g,' ').trim()}
+function sortBy(th){const k=th.dataset.tk,c=+th.dataset.sortcol,s=TT.sort[k];
+  const numeric=th.classList.contains('n')||/date/i.test(th.textContent);
+  TT.sort[k]=s&&s.col===c?{col:c,dir:-s.dir}:{col:c,dir:numeric?-1:1};render()}
+function printTable(k,pdf){
+  const tbl=tblBy(k);if(!tbl)return;const sec=tbl.closest('section')||tbl.closest('.scroll');
+  let head=sec.querySelector(':scope > .print-head');
+  if(!head){head=document.createElement('div');head.className='print-head';sec.prepend(head)}
+  head.textContent=`${S.me?.name?`${S.me.name}’s household · `:''}${VIEWS[S.view]} · ${range().label}`;
+  sec.classList.add('print-only');document.body.classList.add('print-one');
+  const done=()=>{sec.classList.remove('print-only');document.body.classList.remove('print-one');window.removeEventListener('afterprint',done)};
+  window.addEventListener('afterprint',done);
+  if(pdf)toast('In the print window, choose “Save as PDF” as the destination');
+  setTimeout(()=>{window.print();setTimeout(done,500)},pdf?400:0);
+}
+let xlsxLib=null;
+function loadXlsx(){return xlsxLib||(xlsxLib=new Promise((ok,bad)=>{const sc=document.createElement('script');
+  sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>ok(window.XLSX);sc.onerror=()=>{xlsxLib=null;bad(new Error('load'))};document.head.appendChild(sc)}))}
+async function excelTable(k){
+  const tbl=tblBy(k);if(!tbl)return;
+  let X;try{X=await loadXlsx()}catch(e){toast('Couldn’t load the Excel tool. Check the internet connection and try again.');return}
+  const hdr=[...tbl.tHead.rows[0].cells], ncol=hdr.reduce((n,c)=>n+(c.colSpan||1),0);
+  const drop=hdr[hdr.length-1]&&!hdr[hdr.length-1].textContent.trim()?ncol-1:-1; // the Edit column
+  const numCol=[];let p=0;for(const c of hdr){for(let i=0;i<(c.colSpan||1);i++)numCol[p+i]=c.classList.contains('n');p+=c.colSpan||1}
+  const rowOut=(tr,isHead)=>{const out=[];let pos=0;
+    for(const td of tr.cells){const span=td.colSpan||1;
+      if(pos!==drop){const c=td.cloneNode(true);c.querySelectorAll('button.ed').forEach(x=>x.remove());
+        let v;if(!isHead&&numCol[pos]&&span===1){c.querySelectorAll('.by').forEach(x=>x.remove());const t=c.textContent.trim();v=/\d/.test(t)?parseFloat(t.replace(/[−–]/g,'-').replace(/[^\d.\-]/g,'')):(t.endsWith('%')?t:'')}
+        else v=[...c.childNodes].map(n=>n.textContent.trim()).filter(Boolean).join(' · ');
+        out.push(v);for(let i=1;i<span&&pos+i!==drop;i++)out.push('')}
+      pos+=span}
+    return out};
+  const title=tableTitle(tbl);
+  const aoa=[[title],[`${S.me?.name?`${S.me.name}’s household · `:''}${range().label} · amounts in ${S.cur}`],[],rowOut(tbl.tHead.rows[0],true)];
+  for(const tr of tbl.tBodies[0].rows)if(!tr.hidden)aoa.push(rowOut(tr,false));
+  const ws=X.utils.aoa_to_sheet(aoa);
+  for(const a in ws){const c=ws[a];if(a[0]!=='!'&&c.t==='n')c.z='#,##0.00'}
+  ws['!cols']=aoa[3].map((_,i)=>({wch:Math.min(45,Math.max(10,...aoa.slice(3).map(r=>String(r[i]??'').length+2)))}));
+  const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,title.replace(/[\[\]:*?\/\\]/g,' ').slice(0,31)||'Sheet1');
+  X.writeFile(wb,`${title.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'report'}-${today}.xlsx`);
+}
+document.addEventListener('click',e=>{
+  const th=e.target.closest('th.sortable');if(th){sortBy(th);return}
+  const b=e.target.closest('[data-tt]');if(!b)return;
+  if(b.dataset.tt==='xlsx')excelTable(b.dataset.tk);else printTable(b.dataset.tk,b.dataset.tt==='pdf');
+});
+document.addEventListener('keydown',e=>{const th=e.target.closest?.('th.sortable');if(th&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sortBy(th)}});
+document.addEventListener('input',e=>{const k=e.target.dataset?.tq;if(k===undefined)return;TT.q[k]=e.target.value;const t=tblBy(k);if(t)applySearch(t)});
+
 /* ---------- Reports ---------- */
 const REPORTS={expense:'Expenses by Type of Expense',income:'Income by Type of Income',loan:'Loans by Type of Loan',pl:'Profit and Loss'};
 function vReports(){
@@ -660,7 +790,7 @@ function vReports(){
   const ctl=`<div class="toolbar noprint"><div class="filters"><select id="rep-kind" aria-label="Report">${Object.entries(REPORTS).map(([k,v])=>`<option value="${k}"${R.kind===k?' selected':''}>${v}</option>`).join('')}</select>
     ${R.kind==='pl'?`<div class="seg" role="group" aria-label="Columns"><button type="button" data-rep="months-0" aria-pressed="${!R.months}">Total only</button><button type="button" data-rep="months-1" aria-pressed="${R.months}">By month</button></div>`
     :`<div class="seg" role="group" aria-label="Detail"><button type="button" data-rep="detail-0" aria-pressed="${!R.detail}">Summary</button><button type="button" data-rep="detail-1" aria-pressed="${R.detail}">Detail</button></div>`}</div>
-    <div class="actions"><button class="btn" data-act="print">Print or save PDF</button><button class="btn" data-act="csv">Export CSV</button></div></div>`;
+    <div class="actions"><button class="btn" data-act="print">Print whole report</button><button class="btn" data-act="csv">Export CSV</button></div></div>`;
   const head=`<div class="rep-h"><span class="co">${esc(S.me?.name?`${S.me.name}’s household`:'Home Budget')}</span><h2>${REPORTS[R.kind]}</h2><span class="muted">${esc(r.label)}</span></div>`;
   return ctl+`<section class="report">${head}${R.kind==='pl'?repPL(r,cm):repByType(R.kind,r,cm)}<p class="muted small" style="margin:0;text-align:center">Amounts in ${S.cur}. Generated ${longDate(today)}.</p></section>`;
 }
